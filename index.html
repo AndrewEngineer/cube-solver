@@ -3,7 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CubeSolve — Solve Your Rubik's Cube in 2 Minutes</title>
+<title>CubeSolve — Solve Your 3x3 Cube in 2 Minutes</title>
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17894132060"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'AW-17894132060');
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -289,10 +299,10 @@
   <div class="hero-inner">
     <div class="hero-badge">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-      Works with any 3x3 Rubik's Cube
+      Works with any 3x3 cube
     </div>
 
-    <h1>Solve your Rubik's cube<br>in <span class="highlight">2 minutes</span></h1>
+    <h1>Solve your 3x3 cube<br>in <span class="highlight">2 minutes</span></h1>
 
     <p>Input your cube's colors, get a step-by-step solution you can follow along. Then learn to solve it yourself — without any app.</p>
 
@@ -447,9 +457,8 @@
     clicks[location] = (clicks[location] || 0) + 1;
     console.log(`[CTA Click] ${location}`, clicks);
 
-    // ── Replace this block with your analytics event ──
-    // gtag('event', 'cta_click', { location: location });
-    // plausible('CTA Click', { props: { location: location }});
+    // Google Ads conversion tracking
+    gtag('event', 'conversion', { 'send_to': 'AW-17894132060', 'event_category': 'CTA', 'event_label': location });
 
     // Visual feedback
     const overlay = document.createElement('div');
