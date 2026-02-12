@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CubeSolve — Solve Your Rubik's Cube in 2 Minutes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #C41E3A;
+    --orange: #FF5800;
+    --yellow: #FFD500;
+    --green: #009E60;
+    --blue: #0051BA;
+    --white-face: #FFFFFF;
+    --bg: #FAFAFA;
+    --text: #1A1A1A;
+    --text-secondary: #555;
+    --accent: #0051BA;
+    --accent-hover: #003d8f;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    padding: 0 24px;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo {
+    font-weight: 800; font-size: 20px; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo-cube {
+    width: 28px; height: 28px;
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5px;
+    border-radius: 4px; overflow: hidden; transform: rotate(-8deg);
+  }
+  .logo-cube span:nth-child(1) { background: var(--red); }
+  .logo-cube span:nth-child(2) { background: var(--white-face); border: 1px solid #ddd; }
+  .logo-cube span:nth-child(3) { background: var(--blue); }
+  .logo-cube span:nth-child(4) { background: var(--green); }
+  .logo-cube span:nth-child(5) { background: var(--yellow); }
+  .logo-cube span:nth-child(6) { background: var(--orange); }
+  .logo-cube span:nth-child(7) { background: var(--white-face); border: 1px solid #ddd; }
+  .logo-cube span:nth-child(8) { background: var(--red); }
+  .logo-cube span:nth-child(9) { background: var(--green); }
+  nav .cta-sm {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s;
+  }
+  nav .cta-sm:hover { background: var(--accent-hover); }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 80px 24px 60px; text-align: center;
+    background: linear-gradient(180deg, #fff 0%, var(--bg) 100%);
+  }
+  .hero-inner { max-width: 680px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #EEF2FF; color: var(--accent); font-size: 13px; font-weight: 600;
+    padding: 6px 14px; border-radius: 20px; margin-bottom: 24px;
+  }
+  .hero h1 {
+    font-size: clamp(36px, 6vw, 56px); font-weight: 800;
+    line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 20px;
+  }
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--red), var(--orange));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero p {
+    font-size: 18px; color: var(--text-secondary); max-width: 520px;
+    margin: 0 auto 36px; line-height: 1.7;
+  }
+  .cta-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--accent); color: #fff; border: none; border-radius: 12px;
+    padding: 16px 36px; font-size: 18px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 4px 16px rgba(0,81,186,0.3);
+    text-decoration: none;
+  }
+  .cta-primary:hover {
+    background: var(--accent-hover); transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(0,81,186,0.35);
+  }
+  .cta-primary svg { width: 20px; height: 20px; }
+  .hero-sub {
+    margin-top: 14px; font-size: 13px; color: #999;
+  }
+
+  /* ── CUBE ANIMATION ── */
+  .cube-visual {
+    margin: 48px auto 0; width: 180px; height: 180px; perspective: 600px;
+  }
+  .cube-3d {
+    width: 100%; height: 100%; position: relative;
+    transform-style: preserve-3d;
+    animation: cubeRotate 12s ease-in-out infinite;
+  }
+  @keyframes cubeRotate {
+    0%, 100% { transform: rotateX(-25deg) rotateY(-35deg); }
+    25% { transform: rotateX(-20deg) rotateY(35deg); }
+    50% { transform: rotateX(25deg) rotateY(145deg); }
+    75% { transform: rotateX(-15deg) rotateY(215deg); }
+  }
+  .face {
+    position: absolute; width: 180px; height: 180px;
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 4px;
+    background: #1a1a1a; border-radius: 8px;
+  }
+  .face div { border-radius: 4px; }
+  .face.front  { transform: translateZ(90px); }
+  .face.back   { transform: rotateY(180deg) translateZ(90px); }
+  .face.left   { transform: rotateY(-90deg) translateZ(90px); }
+  .face.right  { transform: rotateY(90deg) translateZ(90px); }
+  .face.top    { transform: rotateX(90deg) translateZ(90px); }
+  .face.bottom { transform: rotateX(-90deg) translateZ(90px); }
+
+  .c-r { background: var(--red); }
+  .c-o { background: var(--orange); }
+  .c-y { background: var(--yellow); }
+  .c-g { background: var(--green); }
+  .c-b { background: var(--blue); }
+  .c-w { background: #f0f0f0; }
+
+  /* ── HOW IT WORKS ── */
+  .how {
+    padding: 80px 24px; max-width: 900px; margin: 0 auto;
+  }
+  .section-label {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--accent); margin-bottom: 12px;
+  }
+  .how h2 {
+    font-size: clamp(28px, 4vw, 40px); font-weight: 800;
+    line-height: 1.15; margin-bottom: 48px;
+  }
+  .steps {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 32px;
+  }
+  .step {
+    background: #fff; border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 16px; padding: 32px 28px;
+    transition: box-shadow 0.2s;
+  }
+  .step:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.06); }
+  .step-num {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: #EEF2FF; color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; margin-bottom: 16px;
+  }
+  .step h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .step p { font-size: 15px; color: var(--text-secondary); line-height: 1.6; }
+
+  /* ── LEARN SECTION ── */
+  .learn {
+    padding: 80px 24px; max-width: 900px; margin: 0 auto;
+  }
+  .learn-card {
+    background: linear-gradient(135deg, #0051BA 0%, #003d8f 100%);
+    border-radius: 20px; padding: 56px 48px; color: #fff;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+    align-items: center;
+  }
+  @media (max-width: 640px) {
+    .learn-card { grid-template-columns: 1fr; padding: 40px 28px; }
+  }
+  .learn-card h2 {
+    font-size: clamp(24px, 3.5vw, 34px); font-weight: 800;
+    line-height: 1.2; margin-bottom: 16px;
+  }
+  .learn-card p {
+    font-size: 16px; opacity: 0.85; line-height: 1.7; margin-bottom: 24px;
+  }
+  .learn-milestones {
+    list-style: none; display: flex; flex-direction: column; gap: 14px;
+  }
+  .learn-milestones li {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 15px; font-weight: 500;
+  }
+  .milestone-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .learn-right {
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .learn-stat {
+    background: rgba(255,255,255,0.1); border-radius: 12px;
+    padding: 20px; text-align: center;
+  }
+  .learn-stat .num {
+    font-size: 36px; font-weight: 800; display: block;
+  }
+  .learn-stat .label {
+    font-size: 13px; opacity: 0.7; margin-top: 4px;
+  }
+
+  /* ── SOCIAL PROOF ── */
+  .proof {
+    padding: 60px 24px 80px; max-width: 900px; margin: 0 auto;
+    text-align: center;
+  }
+  .proof h2 {
+    font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; margin-bottom: 40px;
+  }
+  .testimonials {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px; text-align: left;
+  }
+  .testimonial {
+    background: #fff; border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 14px; padding: 24px;
+  }
+  .testimonial .stars { color: #FFB800; font-size: 14px; margin-bottom: 10px; }
+  .testimonial .quote {
+    font-size: 15px; color: var(--text); line-height: 1.6; margin-bottom: 12px;
+    font-style: italic;
+  }
+  .testimonial .author { font-size: 13px; color: #999; font-weight: 500; }
+
+  /* ── FINAL CTA ── */
+  .final-cta {
+    padding: 80px 24px; text-align: center;
+    background: #fff; border-top: 1px solid rgba(0,0,0,0.04);
+  }
+  .final-cta h2 {
+    font-size: clamp(28px, 4vw, 42px); font-weight: 800;
+    line-height: 1.15; margin-bottom: 16px;
+  }
+  .final-cta p {
+    font-size: 17px; color: var(--text-secondary); margin-bottom: 32px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    padding: 32px 24px; text-align: center;
+    font-size: 13px; color: #bbb;
+    border-top: 1px solid rgba(0,0,0,0.04);
+  }
+
+  /* ── CLICK TRACKING ── */
+  .click-tracked { position: relative; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-cube">
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    CubeSolve
+  </div>
+  <button class="cta-sm" onclick="trackClick('nav-cta')">Solve My Cube</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Works with any 3x3 Rubik's Cube
+    </div>
+
+    <h1>Solve your Rubik's cube<br>in <span class="highlight">2 minutes</span></h1>
+
+    <p>Input your cube's colors, get a step-by-step solution you can follow along. Then learn to solve it yourself — without any app.</p>
+
+    <a href="#" class="cta-primary" onclick="trackClick('hero-cta'); return false;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+      Solve My Cube
+    </a>
+    <div class="hero-sub">Free to input &middot; Works on any device &middot; No download needed</div>
+
+    <!-- 3D CUBE -->
+    <div class="cube-visual">
+      <div class="cube-3d">
+        <div class="face front">
+          <div class="c-r"></div><div class="c-w"></div><div class="c-b"></div>
+          <div class="c-g"></div><div class="c-r"></div><div class="c-y"></div>
+          <div class="c-o"></div><div class="c-b"></div><div class="c-r"></div>
+        </div>
+        <div class="face back">
+          <div class="c-g"></div><div class="c-y"></div><div class="c-r"></div>
+          <div class="c-w"></div><div class="c-o"></div><div class="c-b"></div>
+          <div class="c-y"></div><div class="c-r"></div><div class="c-g"></div>
+        </div>
+        <div class="face left">
+          <div class="c-y"></div><div class="c-g"></div><div class="c-w"></div>
+          <div class="c-r"></div><div class="c-b"></div><div class="c-o"></div>
+          <div class="c-b"></div><div class="c-y"></div><div class="c-w"></div>
+        </div>
+        <div class="face right">
+          <div class="c-o"></div><div class="c-b"></div><div class="c-g"></div>
+          <div class="c-y"></div><div class="c-g"></div><div class="c-w"></div>
+          <div class="c-r"></div><div class="c-o"></div><div class="c-y"></div>
+        </div>
+        <div class="face top">
+          <div class="c-b"></div><div class="c-o"></div><div class="c-y"></div>
+          <div class="c-w"></div><div class="c-w"></div><div class="c-g"></div>
+          <div class="c-o"></div><div class="c-r"></div><div class="c-b"></div>
+        </div>
+        <div class="face bottom">
+          <div class="c-w"></div><div class="c-g"></div><div class="c-o"></div>
+          <div class="c-b"></div><div class="c-y"></div><div class="c-r"></div>
+          <div class="c-g"></div><div class="c-w"></div><div class="c-o"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how">
+  <div class="section-label">How it works</div>
+  <h2>Three steps. No downloads.<br>No complicated setup.</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <h3>Input your colors</h3>
+      <p>Tap each square to match your cube's current state. Takes about 60 seconds. Made a mistake? Just tap to fix — no need to start over.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <h3>Get your solution</h3>
+      <p>Our solver finds the optimal sequence in milliseconds. Typically 20–25 moves. Step-by-step with pause, rewind, and speed control.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <h3>Follow along & solve</h3>
+      <p>Each move is shown on a 3D cube you can rotate. Go at your own pace. Your cube will be solved in under 2 minutes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- LEARN SECTION -->
+<section class="learn">
+  <div class="learn-card">
+    <div class="learn-left">
+      <h2>Don't just solve it once. Learn to solve it yourself.</h2>
+      <p>After your first solve, unlock a structured path that takes you from "I need the app" to "I can solve any cube from memory."</p>
+      <ul class="learn-milestones">
+        <li>
+          <div class="milestone-icon">&#x1f3af;</div>
+          First solve without help
+        </li>
+        <li>
+          <div class="milestone-icon">&#x23f1;</div>
+          Under 60 seconds
+        </li>
+        <li>
+          <div class="milestone-icon">&#x1f525;</div>
+          Under 30 seconds
+        </li>
+        <li>
+          <div class="milestone-icon">&#x1f3c6;</div>
+          Speed-solving techniques (CFOP)
+        </li>
+      </ul>
+    </div>
+    <div class="learn-right">
+      <div class="learn-stat">
+        <span class="num">7 days</span>
+        <span class="label">Average time to solve without help</span>
+      </div>
+      <div class="learn-stat">
+        <span class="num">93%</span>
+        <span class="label">Get their first unassisted solve</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SOCIAL PROOF -->
+<section class="proof">
+  <h2>People solve cubes they've had for years</h2>
+  <div class="testimonials">
+    <div class="testimonial">
+      <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      <div class="quote">"I had this cube sitting on my desk for 2 years. Solved it in under 3 minutes. I'm still kind of in shock."</div>
+      <div class="author">App Store review</div>
+    </div>
+    <div class="testimonial">
+      <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      <div class="quote">"My 5-year-old has been asking me to solve his cube for months. A minute later — ta-da! Lifesaver."</div>
+      <div class="author">App Store review</div>
+    </div>
+    <div class="testimonial">
+      <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      <div class="quote">"I didn't think it would work. But I followed the steps and it actually solved my cube. Then I learned to do it myself in a week."</div>
+      <div class="author">App Store review</div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section class="final-cta">
+  <h2>Your cube is one click away<br>from being solved</h2>
+  <p>Works right in your browser. No app to install.</p>
+  <a href="#" class="cta-primary" onclick="trackClick('bottom-cta'); return false;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+    Solve My Cube
+  </a>
+  <div class="hero-sub" style="margin-top:14px">No sign-up required</div>
+</section>
+
+<footer>
+  &copy; 2026 CubeSolve
+</footer>
+
+<!-- CLICK TRACKING -->
+<script>
+  // Simple click tracking — replace with your analytics (GA4, Plausible, Posthog, etc.)
+  let clicks = {};
+
+  function trackClick(location) {
+    clicks[location] = (clicks[location] || 0) + 1;
+    console.log(`[CTA Click] ${location}`, clicks);
+
+    // ── Replace this block with your analytics event ──
+    // gtag('event', 'cta_click', { location: location });
+    // plausible('CTA Click', { props: { location: location }});
+
+    // Visual feedback
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,81,186,0.04);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    overlay.innerHTML = '<div style="background:#fff;padding:32px 48px;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,0.12);text-align:center;max-width:400px"><h3 style="font-family:Inter,sans-serif;font-size:22px;font-weight:700;margin-bottom:8px">Coming soon!</h3><p style="font-family:Inter,sans-serif;font-size:15px;color:#555;line-height:1.6;margin-bottom:20px">We\'re launching the solver very soon. Enter your email to be first in line.</p><input id="email-capture" type="email" placeholder="your@email.com" style="width:100%;padding:12px 16px;border:1.5px solid #ddd;border-radius:8px;font-size:15px;font-family:Inter,sans-serif;margin-bottom:12px;outline:none" /><button onclick="captureEmail()" style="width:100%;padding:12px;background:#0051BA;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif">Notify Me</button><p onclick="this.parentElement.parentElement.remove()" style="margin-top:14px;font-size:13px;color:#999;cursor:pointer;font-family:Inter,sans-serif">No thanks</p></div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+  }
+
+  function captureEmail() {
+    const email = document.getElementById('email-capture').value;
+    if (email) {
+      console.log('[Email Captured]', email);
+      // ── Send to your backend / Mailchimp / ConvertKit / Google Sheet ──
+      // fetch('/api/subscribe', { method: 'POST', body: JSON.stringify({ email }) });
+
+      const parent = document.getElementById('email-capture').parentElement;
+      parent.innerHTML = '<div style="padding:24px;text-align:center"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#009E60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-5"/></svg><h3 style="font-family:Inter,sans-serif;font-size:20px;font-weight:700;margin-top:12px">You\'re on the list!</h3><p style="font-family:Inter,sans-serif;font-size:14px;color:#555;margin-top:8px">We\'ll email you as soon as we launch.</p></div>';
+    }
+  }
+</script>
+
+</body>
+</html>
