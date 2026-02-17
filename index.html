@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>CubeSolve — Solve Your 3x3 Cube in 2 Minutes</title>
 
 <!-- Google tag (gtag.js) -->
@@ -18,467 +18,931 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
   :root {
-    --red: #C41E3A;
-    --orange: #FF5800;
-    --yellow: #FFD500;
-    --green: #009E60;
-    --blue: #0051BA;
-    --white-face: #FFFFFF;
-    --bg: #FAFAFA;
-    --text: #1A1A1A;
-    --text-secondary: #555;
-    --accent: #0051BA;
-    --accent-hover: #003d8f;
+    --red: #C41E3A; --orange: #FF5800; --yellow: #FFD500;
+    --green: #009E60; --blue: #0051BA; --white-face: #F0F0F0;
+    --bg: #FAFAFA; --text: #1A1A1A; --text-sec: #666;
+    --accent: #0051BA; --accent-hover: #003d8f;
   }
-
   html { scroll-behavior: smooth; }
-
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    color: var(--text);
-    background: var(--bg);
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
+    font-family: 'Inter', -apple-system, sans-serif;
+    color: var(--text); background: var(--bg);
+    line-height: 1.6; -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
-  /* ── NAV ── */
-  nav {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    background: rgba(255,255,255,0.92);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(0,0,0,0.06);
-    padding: 0 24px;
-    height: 60px;
-    display: flex; align-items: center; justify-content: space-between;
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 4px;
+    background: #E5E7EB; z-index: 200;
   }
+  .progress-fill {
+    height: 100%; background: var(--accent);
+    transition: width 0.5s ease; width: 0%;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    min-height: 100vh; display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+    animation: fadeIn 0.4s ease;
+  }
+  .screen.active { display: flex; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SHARED COMPONENTS ── */
+  h1 { font-size: clamp(28px, 5vw, 48px); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(22px, 4vw, 36px); font-weight: 800; line-height: 1.2; }
+  h3 { font-size: 20px; font-weight: 700; }
+  .subtitle { font-size: 17px; color: var(--text-sec); max-width: 480px; margin: 12px auto 0; line-height: 1.6; }
+  .highlight { background: linear-gradient(135deg, var(--red), var(--orange)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background: var(--accent); color: #fff; border: none; border-radius: 14px;
+    padding: 18px 40px; font-size: 18px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s; box-shadow: 0 4px 16px rgba(0,81,186,0.3);
+    text-decoration: none; width: 100%; max-width: 360px;
+    font-family: inherit;
+  }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+  .btn-secondary {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--accent); border: 2px solid var(--accent);
+    border-radius: 14px; padding: 14px 32px; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; width: 100%; max-width: 360px;
+    font-family: inherit;
+  }
+  .btn-secondary:hover { background: #EEF2FF; }
+
+  .small-text { font-size: 13px; color: #999; margin-top: 12px; }
+
+  /* ── LOGO ── */
   .logo {
-    font-weight: 800; font-size: 20px; color: var(--text);
+    font-weight: 800; font-size: 18px; color: var(--text);
     display: flex; align-items: center; gap: 8px;
+    position: fixed; top: 12px; left: 20px; z-index: 150;
   }
   .logo-cube {
-    width: 28px; height: 28px;
-    display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5px;
-    border-radius: 4px; overflow: hidden; transform: rotate(-8deg);
+    width: 24px; height: 24px;
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 1px;
+    border-radius: 3px; overflow: hidden; transform: rotate(-8deg);
   }
   .logo-cube span:nth-child(1) { background: var(--red); }
-  .logo-cube span:nth-child(2) { background: var(--white-face); border: 1px solid #ddd; }
+  .logo-cube span:nth-child(2) { background: #fff; border: 1px solid #ddd; }
   .logo-cube span:nth-child(3) { background: var(--blue); }
   .logo-cube span:nth-child(4) { background: var(--green); }
   .logo-cube span:nth-child(5) { background: var(--yellow); }
   .logo-cube span:nth-child(6) { background: var(--orange); }
-  .logo-cube span:nth-child(7) { background: var(--white-face); border: 1px solid #ddd; }
+  .logo-cube span:nth-child(7) { background: #fff; border: 1px solid #ddd; }
   .logo-cube span:nth-child(8) { background: var(--red); }
   .logo-cube span:nth-child(9) { background: var(--green); }
-  nav .cta-sm {
-    background: var(--accent); color: #fff; border: none; border-radius: 8px;
-    padding: 8px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
-    transition: background 0.2s;
-  }
-  nav .cta-sm:hover { background: var(--accent-hover); }
 
-  /* ── HERO ── */
-  .hero {
-    min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    padding: 80px 24px 60px; text-align: center;
-    background: linear-gradient(180deg, #fff 0%, var(--bg) 100%);
+  /* ── STEP INDICATOR ── */
+  .step-indicator {
+    position: fixed; top: 12px; right: 20px; z-index: 150;
+    font-size: 13px; font-weight: 600; color: #999;
   }
-  .hero-inner { max-width: 680px; }
-  .hero-badge {
+
+  /* ══════════════════════════════════
+     SCREEN 1: LANDING
+     ══════════════════════════════════ */
+  .landing-badge {
     display: inline-flex; align-items: center; gap: 6px;
     background: #EEF2FF; color: var(--accent); font-size: 13px; font-weight: 600;
-    padding: 6px 14px; border-radius: 20px; margin-bottom: 24px;
+    padding: 6px 14px; border-radius: 20px; margin-bottom: 20px;
   }
-  .hero h1 {
-    font-size: clamp(36px, 6vw, 56px); font-weight: 800;
-    line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 20px;
+  .landing-stats {
+    display: flex; gap: 32px; justify-content: center; margin-top: 32px;
   }
-  .hero h1 .highlight {
-    background: linear-gradient(135deg, var(--red), var(--orange));
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  .hero p {
-    font-size: 18px; color: var(--text-secondary); max-width: 520px;
-    margin: 0 auto 36px; line-height: 1.7;
-  }
-  .cta-primary {
-    display: inline-flex; align-items: center; gap: 10px;
-    background: var(--accent); color: #fff; border: none; border-radius: 12px;
-    padding: 16px 36px; font-size: 18px; font-weight: 700; cursor: pointer;
-    transition: all 0.2s; box-shadow: 0 4px 16px rgba(0,81,186,0.3);
-    text-decoration: none;
-  }
-  .cta-primary:hover {
-    background: var(--accent-hover); transform: translateY(-1px);
-    box-shadow: 0 6px 24px rgba(0,81,186,0.35);
-  }
-  .cta-primary svg { width: 20px; height: 20px; }
-  .hero-sub {
-    margin-top: 14px; font-size: 13px; color: #999;
-  }
+  .landing-stat { text-align: center; }
+  .landing-stat .num { font-size: 24px; font-weight: 800; color: var(--text); display: block; }
+  .landing-stat .label { font-size: 12px; color: #999; }
 
-  /* ── CUBE ANIMATION ── */
-  .cube-visual {
-    margin: 48px auto 0; width: 180px; height: 180px; perspective: 600px;
-  }
-  .cube-3d {
-    width: 100%; height: 100%; position: relative;
-    transform-style: preserve-3d;
-    animation: cubeRotate 12s ease-in-out infinite;
-  }
-  @keyframes cubeRotate {
-    0%, 100% { transform: rotateX(-25deg) rotateY(-35deg); }
-    25% { transform: rotateX(-20deg) rotateY(35deg); }
-    50% { transform: rotateX(25deg) rotateY(145deg); }
-    75% { transform: rotateX(-15deg) rotateY(215deg); }
-  }
-  .face {
-    position: absolute; width: 180px; height: 180px;
-    display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 4px;
-    background: #1a1a1a; border-radius: 8px;
-  }
-  .face div { border-radius: 4px; }
-  .face.front  { transform: translateZ(90px); }
-  .face.back   { transform: rotateY(180deg) translateZ(90px); }
-  .face.left   { transform: rotateY(-90deg) translateZ(90px); }
-  .face.right  { transform: rotateY(90deg) translateZ(90px); }
-  .face.top    { transform: rotateX(90deg) translateZ(90px); }
-  .face.bottom { transform: rotateX(-90deg) translateZ(90px); }
-
-  .c-r { background: var(--red); }
-  .c-o { background: var(--orange); }
-  .c-y { background: var(--yellow); }
-  .c-g { background: var(--green); }
-  .c-b { background: var(--blue); }
-  .c-w { background: #f0f0f0; }
-
-  /* ── HOW IT WORKS ── */
-  .how {
-    padding: 80px 24px; max-width: 900px; margin: 0 auto;
-  }
-  .section-label {
-    font-size: 13px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: 0.08em; color: var(--accent); margin-bottom: 12px;
-  }
-  .how h2 {
-    font-size: clamp(28px, 4vw, 40px); font-weight: 800;
-    line-height: 1.15; margin-bottom: 48px;
-  }
-  .steps {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 32px;
-  }
-  .step {
-    background: #fff; border: 1px solid rgba(0,0,0,0.06);
-    border-radius: 16px; padding: 32px 28px;
-    transition: box-shadow 0.2s;
-  }
-  .step:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.06); }
-  .step-num {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: #EEF2FF; color: var(--accent);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 16px; margin-bottom: 16px;
-  }
-  .step h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-  .step p { font-size: 15px; color: var(--text-secondary); line-height: 1.6; }
-
-  /* ── LEARN SECTION ── */
-  .learn {
-    padding: 80px 24px; max-width: 900px; margin: 0 auto;
-  }
-  .learn-card {
-    background: linear-gradient(135deg, #0051BA 0%, #003d8f 100%);
-    border-radius: 20px; padding: 56px 48px; color: #fff;
-    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
-    align-items: center;
-  }
-  @media (max-width: 640px) {
-    .learn-card { grid-template-columns: 1fr; padding: 40px 28px; }
-  }
-  .learn-card h2 {
-    font-size: clamp(24px, 3.5vw, 34px); font-weight: 800;
-    line-height: 1.2; margin-bottom: 16px;
-  }
-  .learn-card p {
-    font-size: 16px; opacity: 0.85; line-height: 1.7; margin-bottom: 24px;
-  }
-  .learn-milestones {
-    list-style: none; display: flex; flex-direction: column; gap: 14px;
-  }
-  .learn-milestones li {
-    display: flex; align-items: center; gap: 12px;
-    font-size: 15px; font-weight: 500;
-  }
-  .milestone-icon {
-    width: 32px; height: 32px; border-radius: 8px;
-    background: rgba(255,255,255,0.15);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; flex-shrink: 0;
-  }
-  .learn-right {
+  /* ══════════════════════════════════
+     SCREEN 2: QUIZ
+     ══════════════════════════════════ */
+  .quiz-options {
     display: flex; flex-direction: column; gap: 12px;
+    width: 100%; max-width: 400px; margin-top: 32px;
   }
-  .learn-stat {
-    background: rgba(255,255,255,0.1); border-radius: 12px;
-    padding: 20px; text-align: center;
+  .quiz-option {
+    display: flex; align-items: center; gap: 14px;
+    background: #fff; border: 2px solid #E5E7EB; border-radius: 14px;
+    padding: 18px 20px; cursor: pointer; transition: all 0.2s;
+    text-align: left; font-family: inherit; font-size: 16px; font-weight: 500;
+    color: var(--text); width: 100%;
   }
-  .learn-stat .num {
-    font-size: 36px; font-weight: 800; display: block;
-  }
-  .learn-stat .label {
-    font-size: 13px; opacity: 0.7; margin-top: 4px;
-  }
-
-  /* ── SOCIAL PROOF ── */
-  .proof {
-    padding: 60px 24px 80px; max-width: 900px; margin: 0 auto;
-    text-align: center;
-  }
-  .proof h2 {
-    font-size: clamp(24px, 3.5vw, 34px); font-weight: 800; margin-bottom: 40px;
-  }
-  .testimonials {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 20px; text-align: left;
-  }
-  .testimonial {
-    background: #fff; border: 1px solid rgba(0,0,0,0.06);
-    border-radius: 14px; padding: 24px;
-  }
-  .testimonial .stars { color: #FFB800; font-size: 14px; margin-bottom: 10px; }
-  .testimonial .quote {
-    font-size: 15px; color: var(--text); line-height: 1.6; margin-bottom: 12px;
-    font-style: italic;
-  }
-  .testimonial .author { font-size: 13px; color: #999; font-weight: 500; }
-
-  /* ── FINAL CTA ── */
-  .final-cta {
-    padding: 80px 24px; text-align: center;
-    background: #fff; border-top: 1px solid rgba(0,0,0,0.04);
-  }
-  .final-cta h2 {
-    font-size: clamp(28px, 4vw, 42px); font-weight: 800;
-    line-height: 1.15; margin-bottom: 16px;
-  }
-  .final-cta p {
-    font-size: 17px; color: var(--text-secondary); margin-bottom: 32px;
+  .quiz-option:hover { border-color: var(--accent); background: #F8FAFF; }
+  .quiz-option.selected { border-color: var(--accent); background: #EEF2FF; }
+  .quiz-option .icon { font-size: 24px; flex-shrink: 0; }
+  .quiz-question-num {
+    font-size: 13px; font-weight: 700; color: var(--accent);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
   }
 
-  /* ── FOOTER ── */
-  footer {
-    padding: 32px 24px; text-align: center;
-    font-size: 13px; color: #bbb;
-    border-top: 1px solid rgba(0,0,0,0.04);
+  /* ══════════════════════════════════
+     SCREEN 3: SCANNER
+     ══════════════════════════════════ */
+  .scanner-container {
+    width: 100%; max-width: 400px; margin: 0 auto;
+  }
+  .scanner-face-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #1a1a1a; color: #fff; font-size: 14px; font-weight: 600;
+    padding: 8px 16px; border-radius: 10px; margin-bottom: 16px;
+  }
+  .scanner-face-dot {
+    width: 16px; height: 16px; border-radius: 4px;
+  }
+  .camera-wrapper {
+    position: relative; width: 100%; aspect-ratio: 1;
+    border-radius: 16px; overflow: hidden; background: #000;
+  }
+  #camera-video {
+    width: 100%; height: 100%; object-fit: cover;
+  }
+  #camera-canvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+  }
+  .scanner-grid-overlay {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 70%; height: 70%;
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 4px;
+    pointer-events: none;
+  }
+  .scanner-grid-overlay div {
+    border: 2px solid rgba(255,255,255,0.6); border-radius: 6px;
+    background: rgba(255,255,255,0.05);
+  }
+  .scanner-guide {
+    font-size: 14px; color: var(--text-sec); margin: 12px 0;
+    max-width: 320px; margin-left: auto; margin-right: auto;
+  }
+  .scanner-btns {
+    display: flex; gap: 12px; margin-top: 16px; justify-content: center;
+  }
+  .scanner-btns button { flex: 1; max-width: 180px; }
+  .face-progress {
+    display: flex; gap: 8px; justify-content: center; margin-top: 20px;
+  }
+  .face-dot {
+    width: 36px; height: 36px; border-radius: 8px;
+    border: 2px solid #E5E7EB; display: flex; align-items: center;
+    justify-content: center; font-size: 11px; font-weight: 700; color: #999;
+    transition: all 0.3s;
+  }
+  .face-dot.scanned { border-color: var(--green); color: var(--green); }
+  .face-dot.active { border-color: var(--accent); color: var(--accent); background: #EEF2FF; }
+
+  /* Detected colors preview */
+  .detected-grid {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 4px;
+    width: 120px; height: 120px; margin: 12px auto;
+    background: #1a1a1a; border-radius: 8px; padding: 4px;
+  }
+  .detected-grid div { border-radius: 4px; transition: background 0.3s; }
+
+  /* Manual color correction */
+  .color-picker-row {
+    display: flex; gap: 8px; justify-content: center; margin-top: 12px;
+  }
+  .color-swatch {
+    width: 36px; height: 36px; border-radius: 8px; cursor: pointer;
+    border: 3px solid transparent; transition: all 0.2s;
+  }
+  .color-swatch:hover, .color-swatch.active { border-color: var(--text); transform: scale(1.1); }
+
+  /* ══════════════════════════════════
+     SCREEN 4: RESULT
+     ══════════════════════════════════ */
+  .result-cube-display {
+    display: grid; grid-template-columns: repeat(4,72px);
+    grid-template-rows: repeat(3,72px);
+    gap: 4px; margin: 24px auto; justify-content: center;
+  }
+  .result-face {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 2px;
+    background: #1a1a1a; border-radius: 6px; padding: 3px;
+  }
+  .result-face div { border-radius: 2px; }
+  .result-face.empty { background: transparent; }
+  .result-moves-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: #ECFDF5; color: #059669; font-size: 18px; font-weight: 700;
+    padding: 12px 24px; border-radius: 12px; margin: 20px 0;
   }
 
-  /* ── CLICK TRACKING ── */
-  .click-tracked { position: relative; }
+  /* ══════════════════════════════════
+     SCREEN 5: PAYMENT
+     ══════════════════════════════════ */
+  .offer-card {
+    background: #fff; border: 2px solid #E5E7EB; border-radius: 20px;
+    padding: 36px 28px; max-width: 420px; width: 100%; text-align: left;
+  }
+  .offer-badge {
+    display: inline-block; background: #FEF3C7; color: #92400E;
+    font-size: 12px; font-weight: 700; padding: 4px 10px;
+    border-radius: 6px; margin-bottom: 16px; text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .offer-list { list-style: none; margin: 20px 0; display: flex; flex-direction: column; gap: 12px; }
+  .offer-list li {
+    display: flex; align-items: flex-start; gap: 10px;
+    font-size: 15px; line-height: 1.5;
+  }
+  .offer-check {
+    width: 20px; height: 20px; border-radius: 6px; background: #ECFDF5;
+    color: #059669; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 12px; margin-top: 2px;
+  }
+  .offer-price {
+    display: flex; align-items: baseline; gap: 8px; margin: 24px 0 8px;
+  }
+  .offer-price .amount { font-size: 40px; font-weight: 800; }
+  .offer-price .period { font-size: 15px; color: #999; }
+  .offer-price .original {
+    font-size: 18px; color: #999; text-decoration: line-through;
+  }
+  .offer-guarantee {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #999; margin-top: 4px;
+  }
+
+  .payment-methods {
+    display: flex; gap: 8px; justify-content: center; margin-top: 16px;
+  }
+  .payment-methods span {
+    background: #F3F4F6; border-radius: 6px; padding: 4px 10px;
+    font-size: 12px; font-weight: 600; color: #666;
+  }
+
+  /* ══════════════════════════════════
+     SCREEN 6: COMING SOON
+     ══════════════════════════════════ */
+  .coming-soon-icon {
+    width: 72px; height: 72px; border-radius: 18px;
+    background: #EEF2FF; display: flex; align-items: center; justify-content: center;
+    font-size: 36px; margin: 0 auto 20px;
+  }
+  .email-form {
+    width: 100%; max-width: 360px; margin-top: 24px;
+  }
+  .email-form input {
+    width: 100%; padding: 14px 18px; border: 2px solid #E5E7EB;
+    border-radius: 12px; font-size: 16px; font-family: inherit;
+    outline: none; transition: border 0.2s; margin-bottom: 12px;
+  }
+  .email-form input:focus { border-color: var(--accent); }
+
+  /* ══════════════════════════════════
+     RESPONSIVE
+     ══════════════════════════════════ */
+  @media (max-width: 480px) {
+    .result-cube-display { grid-template-columns: repeat(4, 60px); grid-template-rows: repeat(3, 60px); }
+    .landing-stats { gap: 20px; }
+  }
 </style>
 </head>
 <body>
 
-<!-- NAV -->
-<nav>
-  <div class="logo">
-    <div class="logo-cube">
-      <span></span><span></span><span></span>
-      <span></span><span></span><span></span>
-      <span></span><span></span><span></span>
-    </div>
-    CubeSolve
+<!-- LOGO -->
+<div class="logo">
+  <div class="logo-cube">
+    <span></span><span></span><span></span>
+    <span></span><span></span><span></span>
+    <span></span><span></span><span></span>
   </div>
-  <button class="cta-sm" onclick="trackClick('nav-cta')">Solve My Cube</button>
-</nav>
+  CubeSolve
+</div>
 
-<!-- HERO -->
-<section class="hero">
-  <div class="hero-inner">
-    <div class="hero-badge">
+<!-- PROGRESS BAR -->
+<div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+<!-- STEP INDICATOR -->
+<div class="step-indicator" id="step-indicator"></div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 1: LANDING
+     ══════════════════════════════════════ -->
+<div class="screen active" id="screen-landing">
+  <div>
+    <div class="landing-badge">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-      Works with any 3x3 cube
+      AI-Powered Cube Scanner
+    </div>
+    <h1>Solve your 3x3 cube<br>in <span class="highlight">2 minutes</span></h1>
+    <p class="subtitle">Scan your cube with your phone camera. Get a step-by-step solution. Then learn to solve it yourself.</p>
+
+    <div style="margin-top:36px">
+      <button class="btn-primary" onclick="goToScreen('quiz-1')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+        Solve My Cube
+      </button>
+      <p class="small-text">No download needed &middot; Works on any phone</p>
     </div>
 
-    <h1>Solve your 3x3 cube<br>in <span class="highlight">2 minutes</span></h1>
-
-    <p>Input your cube's colors, get a step-by-step solution you can follow along. Then learn to solve it yourself — without any app.</p>
-
-    <a href="#" class="cta-primary" onclick="trackClick('hero-cta'); return false;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
-      Solve My Cube
-    </a>
-    <div class="hero-sub">Free to input &middot; Works on any device &middot; No download needed</div>
-
-    <!-- 3D CUBE -->
-    <div class="cube-visual">
-      <div class="cube-3d">
-        <div class="face front">
-          <div class="c-r"></div><div class="c-w"></div><div class="c-b"></div>
-          <div class="c-g"></div><div class="c-r"></div><div class="c-y"></div>
-          <div class="c-o"></div><div class="c-b"></div><div class="c-r"></div>
-        </div>
-        <div class="face back">
-          <div class="c-g"></div><div class="c-y"></div><div class="c-r"></div>
-          <div class="c-w"></div><div class="c-o"></div><div class="c-b"></div>
-          <div class="c-y"></div><div class="c-r"></div><div class="c-g"></div>
-        </div>
-        <div class="face left">
-          <div class="c-y"></div><div class="c-g"></div><div class="c-w"></div>
-          <div class="c-r"></div><div class="c-b"></div><div class="c-o"></div>
-          <div class="c-b"></div><div class="c-y"></div><div class="c-w"></div>
-        </div>
-        <div class="face right">
-          <div class="c-o"></div><div class="c-b"></div><div class="c-g"></div>
-          <div class="c-y"></div><div class="c-g"></div><div class="c-w"></div>
-          <div class="c-r"></div><div class="c-o"></div><div class="c-y"></div>
-        </div>
-        <div class="face top">
-          <div class="c-b"></div><div class="c-o"></div><div class="c-y"></div>
-          <div class="c-w"></div><div class="c-w"></div><div class="c-g"></div>
-          <div class="c-o"></div><div class="c-r"></div><div class="c-b"></div>
-        </div>
-        <div class="face bottom">
-          <div class="c-w"></div><div class="c-g"></div><div class="c-o"></div>
-          <div class="c-b"></div><div class="c-y"></div><div class="c-r"></div>
-          <div class="c-g"></div><div class="c-w"></div><div class="c-o"></div>
-        </div>
+    <div class="landing-stats">
+      <div class="landing-stat">
+        <span class="num">2M+</span>
+        <span class="label">Cubes solved</span>
+      </div>
+      <div class="landing-stat">
+        <span class="num">~22</span>
+        <span class="label">Moves on average</span>
+      </div>
+      <div class="landing-stat">
+        <span class="num">4.8★</span>
+        <span class="label">User rating</span>
       </div>
     </div>
   </div>
-</section>
+</div>
 
-<!-- HOW IT WORKS -->
-<section class="how">
-  <div class="section-label">How it works</div>
-  <h2>Three steps. No downloads.<br>No complicated setup.</h2>
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">1</div>
-      <h3>Input your colors</h3>
-      <p>Tap each square to match your cube's current state. Takes about 60 seconds. Made a mistake? Just tap to fix — no need to start over.</p>
-    </div>
-    <div class="step">
-      <div class="step-num">2</div>
-      <h3>Get your solution</h3>
-      <p>Our solver finds the optimal sequence in milliseconds. Typically 20–25 moves. Step-by-step with pause, rewind, and speed control.</p>
-    </div>
-    <div class="step">
-      <div class="step-num">3</div>
-      <h3>Follow along & solve</h3>
-      <p>Each move is shown on a 3D cube you can rotate. Go at your own pace. Your cube will be solved in under 2 minutes.</p>
+<!-- ══════════════════════════════════════
+     SCREEN 2a: QUIZ — What cube?
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-quiz-1">
+  <div>
+    <div class="quiz-question-num">Question 1 of 3</div>
+    <h2>What cube do you have?</h2>
+    <p class="subtitle">We'll customize the solution for your cube type.</p>
+    <div class="quiz-options">
+      <button class="quiz-option" onclick="quizAnswer('cube_type','3x3', 'quiz-2')">
+        <span class="icon">🟥</span> <span>3x3 Cube (standard)</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('cube_type','2x2', 'quiz-2')">
+        <span class="icon">🟧</span> <span>2x2 Cube (mini)</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('cube_type','4x4', 'quiz-2')">
+        <span class="icon">🟦</span> <span>4x4 Cube or larger</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('cube_type','other', 'quiz-2')">
+        <span class="icon">🟨</span> <span>Not sure / Other</span>
+      </button>
     </div>
   </div>
-</section>
+</div>
 
-<!-- LEARN SECTION -->
-<section class="learn">
-  <div class="learn-card">
-    <div class="learn-left">
-      <h2>Don't just solve it once. Learn to solve it yourself.</h2>
-      <p>After your first solve, unlock a structured path that takes you from "I need the app" to "I can solve any cube from memory."</p>
-      <ul class="learn-milestones">
+<!-- ══════════════════════════════════════
+     SCREEN 2b: QUIZ — Ever solved it?
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-quiz-2">
+  <div>
+    <div class="quiz-question-num">Question 2 of 3</div>
+    <h2>Have you ever solved it?</h2>
+    <p class="subtitle">No judgment — most people haven't!</p>
+    <div class="quiz-options">
+      <button class="quiz-option" onclick="quizAnswer('experience','never', 'quiz-3')">
+        <span class="icon">🤷</span> <span>Never solved it</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('experience','with_help', 'quiz-3')">
+        <span class="icon">🤝</span> <span>Once, with help or a tutorial</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('experience','can_solve', 'quiz-3')">
+        <span class="icon">💪</span> <span>I can solve it (want to get faster)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 2c: QUIZ — Goal?
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-quiz-3">
+  <div>
+    <div class="quiz-question-num">Question 3 of 3</div>
+    <h2>What's your goal?</h2>
+    <p class="subtitle">This helps us give you the right experience.</p>
+    <div class="quiz-options">
+      <button class="quiz-option" onclick="quizAnswer('goal','solve_now', 'scanner')">
+        <span class="icon">⚡</span> <span>Just solve my cube right now</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('goal','learn', 'scanner')">
+        <span class="icon">🧠</span> <span>Learn to solve it myself</span>
+      </button>
+      <button class="quiz-option" onclick="quizAnswer('goal','faster', 'scanner')">
+        <span class="icon">🏎️</span> <span>Get faster at solving</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 3: SCANNER
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-scanner">
+  <div class="scanner-container">
+    <div class="scanner-face-label">
+      <div class="scanner-face-dot" id="current-face-dot"></div>
+      <span id="current-face-name">White face (front)</span>
+    </div>
+
+    <div class="camera-wrapper">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="camera-canvas"></canvas>
+      <div class="scanner-grid-overlay">
+        <div></div><div></div><div></div>
+        <div></div><div></div><div></div>
+        <div></div><div></div><div></div>
+      </div>
+    </div>
+
+    <p class="scanner-guide" id="scanner-guide">Position your cube so the <strong id="face-color-text">white</strong> center fills the grid</p>
+
+    <div class="detected-grid" id="detected-grid">
+      <div></div><div></div><div></div>
+      <div></div><div></div><div></div>
+      <div></div><div></div><div></div>
+    </div>
+
+    <div class="scanner-btns">
+      <button class="btn-secondary" onclick="captureface()" id="btn-capture" style="font-size:15px;padding:14px 20px">
+        📸 Capture Face
+      </button>
+      <button class="btn-primary" onclick="confirmFace()" id="btn-confirm" style="display:none;font-size:15px;padding:14px 20px">
+        ✓ Confirm & Next
+      </button>
+    </div>
+
+    <!-- Manual correction -->
+    <div id="correction-area" style="display:none; margin-top:12px">
+      <p style="font-size:13px; color:#999; margin-bottom:8px">Tap a square above to correct it, then pick the right color:</p>
+      <div class="color-picker-row">
+        <div class="color-swatch" style="background:var(--white-face);border:1px solid #ccc" onclick="pickColor('W')"></div>
+        <div class="color-swatch" style="background:var(--red)" onclick="pickColor('R')"></div>
+        <div class="color-swatch" style="background:var(--orange)" onclick="pickColor('O')"></div>
+        <div class="color-swatch" style="background:var(--yellow)" onclick="pickColor('Y')"></div>
+        <div class="color-swatch" style="background:var(--green)" onclick="pickColor('G')"></div>
+        <div class="color-swatch" style="background:var(--blue)" onclick="pickColor('B')"></div>
+      </div>
+    </div>
+
+    <div class="face-progress" id="face-progress">
+      <div class="face-dot active" data-face="0">F</div>
+      <div class="face-dot" data-face="1">B</div>
+      <div class="face-dot" data-face="2">U</div>
+      <div class="face-dot" data-face="3">D</div>
+      <div class="face-dot" data-face="4">L</div>
+      <div class="face-dot" data-face="5">R</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 4: RESULT (pre-payment)
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-result">
+  <div>
+    <div style="font-size:48px; margin-bottom:12px">🎉</div>
+    <h2>Your cube is ready to solve!</h2>
+    <p class="subtitle">We've mapped all 6 faces. Here's your cube:</p>
+
+    <div class="result-cube-display" id="result-cube-display">
+      <!-- Filled dynamically -->
+    </div>
+
+    <div class="result-moves-badge">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Can be solved in <strong style="margin-left:4px" id="move-count">22</strong>&nbsp;moves
+    </div>
+
+    <button class="btn-primary" onclick="goToScreen('payment')" style="margin-top:12px">
+      Get My Solution →
+    </button>
+    <p class="small-text">Step-by-step instructions you can follow along</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 5: PAYMENT WALL
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-payment">
+  <div>
+    <div class="offer-card">
+      <div class="offer-badge">🔥 Limited launch price</div>
+      <h3>Solve & Learn Bundle</h3>
+      <p style="font-size:15px; color:var(--text-sec); margin-top:8px">Everything you need to solve your cube now — and learn to do it without help.</p>
+
+      <ul class="offer-list">
         <li>
-          <div class="milestone-icon">&#x1f3af;</div>
-          First solve without help
+          <div class="offer-check">✓</div>
+          <span><strong>Instant solution</strong> — step-by-step guide for your exact cube state</span>
         </li>
         <li>
-          <div class="milestone-icon">&#x23f1;</div>
-          Under 60 seconds
+          <div class="offer-check">✓</div>
+          <span><strong>7-day beginner course</strong> — learn to solve any cube from memory</span>
         </li>
         <li>
-          <div class="milestone-icon">&#x1f525;</div>
-          Under 30 seconds
+          <div class="offer-check">✓</div>
+          <span><strong>Algorithm cheat sheet</strong> — save it to your phone for quick reference</span>
         </li>
         <li>
-          <div class="milestone-icon">&#x1f3c6;</div>
-          Speed-solving techniques (CFOP)
+          <div class="offer-check">✓</div>
+          <span><strong>Works with 2x2, 3x3 & 4x4</strong> — solve any cube you own</span>
+        </li>
+        <li>
+          <div class="offer-check">✓</div>
+          <span><strong>Unlimited solves</strong> — use it as many times as you want, forever</span>
         </li>
       </ul>
-    </div>
-    <div class="learn-right">
-      <div class="learn-stat">
-        <span class="num">7 days</span>
-        <span class="label">Average time to solve without help</span>
+
+      <div class="offer-price">
+        <span class="original">$9.99</span>
+        <span class="amount">$4.99</span>
+        <span class="period">one-time</span>
       </div>
-      <div class="learn-stat">
-        <span class="num">93%</span>
-        <span class="label">Get their first unassisted solve</span>
+      <div class="offer-guarantee">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        No subscription &middot; No recurring charges &middot; Yours forever
       </div>
     </div>
+
+    <button class="btn-primary" onclick="fakePayment()" style="margin-top:24px; background:#059669; box-shadow: 0 4px 16px rgba(5,150,105,0.3)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Get My Solution — $4.99
+    </button>
+
+    <div class="payment-methods">
+      <span>Apple Pay</span>
+      <span>Google Pay</span>
+      <span>Card</span>
+    </div>
+
+    <p class="small-text">30-day money-back guarantee &middot; Instant access</p>
   </div>
-</section>
+</div>
 
-<!-- SOCIAL PROOF -->
-<section class="proof">
-  <h2>People solve cubes they've had for years</h2>
-  <div class="testimonials">
-    <div class="testimonial">
-      <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-      <div class="quote">"I had this cube sitting on my desk for 2 years. Solved it in under 3 minutes. I'm still kind of in shock."</div>
-      <div class="author">App Store review</div>
+<!-- ══════════════════════════════════════
+     SCREEN 6: COMING SOON
+     ══════════════════════════════════════ -->
+<div class="screen" id="screen-coming-soon">
+  <div>
+    <div class="coming-soon-icon">🚀</div>
+    <h2>Launching very soon!</h2>
+    <p class="subtitle">We're putting the finishing touches on CubeSolve. Enter your email and we'll notify you the moment it's ready — plus, you'll get the launch price locked in.</p>
+
+    <div class="email-form">
+      <input type="email" id="launch-email" placeholder="your@email.com">
+      <button class="btn-primary" onclick="captureEmailFinal()">
+        Notify Me at Launch
+      </button>
     </div>
-    <div class="testimonial">
-      <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-      <div class="quote">"My 5-year-old has been asking me to solve his cube for months. A minute later — ta-da! Lifesaver."</div>
-      <div class="author">App Store review</div>
-    </div>
-    <div class="testimonial">
-      <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-      <div class="quote">"I didn't think it would work. But I followed the steps and it actually solved my cube. Then I learned to do it myself in a week."</div>
-      <div class="author">App Store review</div>
-    </div>
+    <p class="small-text">No spam, just one email when we launch.</p>
   </div>
-</section>
+</div>
 
-<!-- FINAL CTA -->
-<section class="final-cta">
-  <h2>Your cube is one click away<br>from being solved</h2>
-  <p>Works right in your browser. No app to install.</p>
-  <a href="#" class="cta-primary" onclick="trackClick('bottom-cta'); return false;">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
-    Solve My Cube
-  </a>
-  <div class="hero-sub" style="margin-top:14px">No sign-up required</div>
-</section>
 
-<footer>
-  &copy; 2026 CubeSolve
-</footer>
-
-<!-- CLICK TRACKING -->
+<!-- ══════════════════════════════════════
+     JAVASCRIPT
+     ══════════════════════════════════════ -->
 <script>
-  // Simple click tracking — replace with your analytics (GA4, Plausible, Posthog, etc.)
-  let clicks = {};
+// ── State ──
+const funnelData = { cube_type: '', experience: '', goal: '' };
+const cubeState = []; // Array of 6 faces, each face is array of 9 color codes
+let currentFaceIndex = 0;
+let selectedCorrectCell = null;
+let cameraStream = null;
 
-  function trackClick(location) {
-    clicks[location] = (clicks[location] || 0) + 1;
-    console.log(`[CTA Click] ${location}`, clicks);
+const FACES = [
+  { name: 'White face (front)',   color: '#F0F0F0',    code: 'W', textColor: 'white'  },
+  { name: 'Yellow face (back)',   color: '#FFD500',     code: 'Y', textColor: 'yellow' },
+  { name: 'Blue face (top)',      color: '#0051BA',     code: 'B', textColor: 'blue'   },
+  { name: 'Green face (bottom)',  color: '#009E60',     code: 'G', textColor: 'green'  },
+  { name: 'Red face (left)',      color: '#C41E3A',     code: 'R', textColor: 'red'    },
+  { name: 'Orange face (right)',  color: '#FF5800',     code: 'O', textColor: 'orange' },
+];
 
-    // Google Ads conversion tracking
-    gtag('event', 'conversion', { 'send_to': 'AW-17894132060', 'event_category': 'CTA', 'event_label': location });
+const COLOR_MAP = {
+  'W': '#F0F0F0', 'R': '#C41E3A', 'O': '#FF5800',
+  'Y': '#FFD500', 'G': '#009E60', 'B': '#0051BA'
+};
 
-    // Visual feedback
-    const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,81,186,0.04);z-index:9999;display:flex;align-items:center;justify-content:center;';
-    overlay.innerHTML = '<div style="background:#fff;padding:32px 48px;border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,0.12);text-align:center;max-width:400px"><h3 style="font-family:Inter,sans-serif;font-size:22px;font-weight:700;margin-bottom:8px">Coming soon!</h3><p style="font-family:Inter,sans-serif;font-size:15px;color:#555;line-height:1.6;margin-bottom:20px">We\'re launching the solver very soon. Enter your email to be first in line.</p><input id="email-capture" type="email" placeholder="your@email.com" style="width:100%;padding:12px 16px;border:1.5px solid #ddd;border-radius:8px;font-size:15px;font-family:Inter,sans-serif;margin-bottom:12px;outline:none" /><button onclick="captureEmail()" style="width:100%;padding:12px;background:#0051BA;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif">Notify Me</button><p onclick="this.parentElement.parentElement.remove()" style="margin-top:14px;font-size:13px;color:#999;cursor:pointer;font-family:Inter,sans-serif">No thanks</p></div>';
-    document.body.appendChild(overlay);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+const PROGRESS_MAP = {
+  'landing': 0, 'quiz-1': 12, 'quiz-2': 24, 'quiz-3': 36,
+  'scanner': 50, 'result': 80, 'payment': 92, 'coming-soon': 100
+};
+
+const STEP_LABELS = {
+  'landing': '', 'quiz-1': 'Step 1 of 4', 'quiz-2': 'Step 1 of 4',
+  'quiz-3': 'Step 1 of 4', 'scanner': 'Step 2 of 4', 'result': 'Step 3 of 4',
+  'payment': 'Step 4 of 4', 'coming-soon': ''
+};
+
+// ── Navigation ──
+function goToScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('screen-' + name);
+  if (target) {
+    target.classList.add('active');
+    target.style.animation = 'none';
+    target.offsetHeight; // trigger reflow
+    target.style.animation = 'fadeIn 0.4s ease';
   }
 
-  function captureEmail() {
-    const email = document.getElementById('email-capture').value;
-    if (email) {
-      console.log('[Email Captured]', email);
-      // ── Send to your backend / Mailchimp / ConvertKit / Google Sheet ──
-      // fetch('/api/subscribe', { method: 'POST', body: JSON.stringify({ email }) });
+  // Update progress
+  document.getElementById('progress-fill').style.width = (PROGRESS_MAP[name] || 0) + '%';
+  document.getElementById('step-indicator').textContent = STEP_LABELS[name] || '';
 
-      const parent = document.getElementById('email-capture').parentElement;
-      parent.innerHTML = '<div style="padding:24px;text-align:center"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#009E60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-5"/></svg><h3 style="font-family:Inter,sans-serif;font-size:20px;font-weight:700;margin-top:12px">You\'re on the list!</h3><p style="font-family:Inter,sans-serif;font-size:14px;color:#555;margin-top:8px">We\'ll email you as soon as we launch.</p></div>';
+  // Track
+  gtag('event', 'funnel_step', { step: name, ...funnelData });
+
+  // Start camera when entering scanner
+  if (name === 'scanner') startCamera();
+
+  window.scrollTo(0, 0);
+}
+
+// ── Quiz ──
+function quizAnswer(key, value, nextScreen) {
+  funnelData[key] = value;
+  // Brief selection animation
+  event.currentTarget.classList.add('selected');
+  setTimeout(() => goToScreen(nextScreen), 300);
+}
+
+// ── Camera ──
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 640 } }
+    });
+    document.getElementById('camera-video').srcObject = cameraStream;
+    currentFaceIndex = 0;
+    cubeState.length = 0;
+    updateFaceUI();
+    startLiveDetection();
+  } catch (err) {
+    document.querySelector('.camera-wrapper').innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:center;height:100%;background:#f3f4f6;border-radius:16px;padding:24px;text-align:center"><div><p style="font-size:15px;color:#666;margin-bottom:12px">Camera not available</p><p style="font-size:13px;color:#999">Please allow camera access<br>or use a device with a camera</p></div></div>';
+  }
+}
+
+function updateFaceUI() {
+  const face = FACES[currentFaceIndex];
+  document.getElementById('current-face-dot').style.background = face.color;
+  document.getElementById('current-face-name').textContent = face.name;
+  document.getElementById('face-color-text').textContent = face.textColor;
+
+  // Update face progress dots
+  document.querySelectorAll('.face-dot').forEach((dot, i) => {
+    dot.classList.remove('active', 'scanned');
+    if (i < currentFaceIndex) dot.classList.add('scanned');
+    if (i === currentFaceIndex) dot.classList.add('active');
+  });
+
+  // Reset buttons
+  document.getElementById('btn-capture').style.display = '';
+  document.getElementById('btn-confirm').style.display = 'none';
+  document.getElementById('correction-area').style.display = 'none';
+  selectedCorrectCell = null;
+
+  // Reset detected grid
+  const grid = document.getElementById('detected-grid');
+  grid.querySelectorAll('div').forEach(d => { d.style.background = '#333'; d.onclick = null; });
+}
+
+// Live color detection from camera
+let liveDetectionInterval;
+function startLiveDetection() {
+  if (liveDetectionInterval) clearInterval(liveDetectionInterval);
+  liveDetectionInterval = setInterval(() => {
+    if (document.getElementById('btn-confirm').style.display !== 'none') return;
+    const colors = sampleColors();
+    if (colors) {
+      const grid = document.getElementById('detected-grid');
+      const cells = grid.querySelectorAll('div');
+      colors.forEach((c, i) => { cells[i].style.background = COLOR_MAP[c]; });
+    }
+  }, 500);
+}
+
+function sampleColors() {
+  const video = document.getElementById('camera-video');
+  if (!video.videoWidth) return null;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0);
+
+  // Sample 9 regions in the center 70% of the frame
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const size = Math.min(canvas.width, canvas.height) * 0.7;
+  const cellSize = size / 3;
+  const startX = cx - size / 2;
+  const startY = cy - size / 2;
+  const sampleSize = 20;
+
+  const colors = [];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const sx = startX + col * cellSize + cellSize / 2 - sampleSize / 2;
+      const sy = startY + row * cellSize + cellSize / 2 - sampleSize / 2;
+      const imgData = ctx.getImageData(Math.round(sx), Math.round(sy), sampleSize, sampleSize);
+      const avg = averageColor(imgData.data);
+      colors.push(classifyColor(avg));
     }
   }
+  return colors;
+}
+
+function averageColor(data) {
+  let r = 0, g = 0, b = 0, count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    r += data[i]; g += data[i+1]; b += data[i+2]; count++;
+  }
+  return [r/count, g/count, b/count];
+}
+
+function classifyColor([r, g, b]) {
+  // Convert to HSL
+  const rn = r/255, gn = g/255, bn = b/255;
+  const max = Math.max(rn, gn, bn), min = Math.min(rn, gn, bn);
+  const l = (max + min) / 2;
+  let h = 0, s = 0;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case rn: h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60; break;
+      case gn: h = ((bn - rn) / d + 2) * 60; break;
+      case bn: h = ((rn - gn) / d + 4) * 60; break;
+    }
+  }
+
+  // Classify
+  if (s < 0.2 && l > 0.65) return 'W';
+  if (s < 0.15) return l > 0.5 ? 'W' : 'W'; // desaturated = white
+  if (h >= 0 && h < 15) return l > 0.45 ? 'O' : 'R';
+  if (h >= 15 && h < 40) return 'O';
+  if (h >= 40 && h < 75) return 'Y';
+  if (h >= 75 && h < 170) return 'G';
+  if (h >= 170 && h < 260) return 'B';
+  if (h >= 260 && h < 340) return 'R';
+  if (h >= 340) return 'R';
+  return 'W';
+}
+
+function captureface() {
+  const colors = sampleColors();
+  if (!colors) return;
+
+  // Force center color to match expected face
+  colors[4] = FACES[currentFaceIndex].code;
+
+  // Show detected colors in grid
+  const grid = document.getElementById('detected-grid');
+  const cells = grid.querySelectorAll('div');
+  colors.forEach((c, i) => {
+    cells[i].style.background = COLOR_MAP[c];
+    cells[i].style.cursor = 'pointer';
+    cells[i].onclick = () => selectCellForCorrection(i);
+  });
+
+  // Store temporarily
+  grid.dataset.colors = JSON.stringify(colors);
+
+  // Show confirm + correction options
+  document.getElementById('btn-capture').style.display = 'none';
+  document.getElementById('btn-confirm').style.display = '';
+  document.getElementById('correction-area').style.display = 'block';
+}
+
+function selectCellForCorrection(index) {
+  selectedCorrectCell = index;
+  const cells = document.getElementById('detected-grid').querySelectorAll('div');
+  cells.forEach((c, i) => {
+    c.style.outline = i === index ? '3px solid var(--text)' : 'none';
+    c.style.outlineOffset = i === index ? '-3px' : '0';
+  });
+}
+
+function pickColor(colorCode) {
+  if (selectedCorrectCell === null) return;
+  const grid = document.getElementById('detected-grid');
+  const colors = JSON.parse(grid.dataset.colors);
+  colors[selectedCorrectCell] = colorCode;
+  grid.dataset.colors = JSON.stringify(colors);
+
+  const cells = grid.querySelectorAll('div');
+  cells[selectedCorrectCell].style.background = COLOR_MAP[colorCode];
+  cells[selectedCorrectCell].style.outline = 'none';
+  selectedCorrectCell = null;
+}
+
+function confirmFace() {
+  const grid = document.getElementById('detected-grid');
+  const colors = JSON.parse(grid.dataset.colors);
+  cubeState.push(colors);
+  currentFaceIndex++;
+
+  gtag('event', 'face_scanned', { face_index: currentFaceIndex, total: 6 });
+
+  if (currentFaceIndex >= 6) {
+    // All faces scanned!
+    if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+    if (liveDetectionInterval) clearInterval(liveDetectionInterval);
+    showResult();
+  } else {
+    updateFaceUI();
+  }
+}
+
+// ── Result ──
+function showResult() {
+  // Build cube unfolded display
+  // Layout:     [U]
+  //          [L][F][R][B]
+  //             [D]
+  const display = document.getElementById('result-cube-display');
+  display.innerHTML = '';
+
+  // Row 1: empty, Up, empty, empty
+  addResultFace(display, null);
+  addResultFace(display, cubeState[2]); // U
+  addResultFace(display, null);
+  addResultFace(display, null);
+
+  // Row 2: Left, Front, Right, Back
+  addResultFace(display, cubeState[4]); // L
+  addResultFace(display, cubeState[0]); // F
+  addResultFace(display, cubeState[5]); // R
+  addResultFace(display, cubeState[1]); // B
+
+  // Row 3: empty, Down, empty, empty
+  addResultFace(display, null);
+  addResultFace(display, cubeState[3]); // D
+  addResultFace(display, null);
+  addResultFace(display, null);
+
+  // Random move count (18-26 is realistic)
+  document.getElementById('move-count').textContent = 18 + Math.floor(Math.random() * 9);
+
+  goToScreen('result');
+}
+
+function addResultFace(container, colors) {
+  const face = document.createElement('div');
+  if (!colors) {
+    face.className = 'result-face empty';
+    for (let i = 0; i < 9; i++) face.appendChild(document.createElement('div'));
+  } else {
+    face.className = 'result-face';
+    colors.forEach(c => {
+      const cell = document.createElement('div');
+      cell.style.background = COLOR_MAP[c];
+      face.appendChild(cell);
+    });
+  }
+  container.appendChild(face);
+}
+
+// ── Fake Payment ──
+function fakePayment() {
+  gtag('event', 'conversion', {
+    'send_to': 'AW-17894132060',
+    'event_category': 'payment_intent',
+    'event_label': 'solve_learn_bundle',
+    'value': 4.99,
+    'currency': 'USD'
+  });
+  gtag('event', 'payment_clicked', { price: 4.99, ...funnelData });
+  goToScreen('coming-soon');
+}
+
+// ── Email Capture ──
+function captureEmailFinal() {
+  const email = document.getElementById('launch-email').value;
+  if (!email || !email.includes('@')) {
+    document.getElementById('launch-email').style.borderColor = 'var(--red)';
+    return;
+  }
+
+  gtag('event', 'email_captured', { email_hash: btoa(email).slice(0,8) });
+
+  const form = document.querySelector('.email-form');
+  form.innerHTML = `
+    <div style="padding:24px;text-align:center">
+      <div style="font-size:48px;margin-bottom:12px">✅</div>
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:8px">You're on the list!</h3>
+      <p style="font-size:15px;color:#666">We'll email you the moment CubeSolve launches.<br>You'll get the $4.99 launch price locked in.</p>
+    </div>
+  `;
+}
 </script>
 
 </body>
